@@ -20,7 +20,7 @@ test.before(async () => {
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   base = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  browser = await chromium.launch();
+  browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 });
 test.after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
@@ -143,9 +143,8 @@ test('güncelleme: latest.json → FCD1 yaması → kabuğa applyPatch (yüzde/M
     [R + 'download/v' + nv + '/' + encodeURIComponent(man.assets['win-app'].patches[VER].file)]: patch.toString('base64')
   };
   const { page, errors } = await open({ files });
-  const plan = await page.evaluate(() => FC.updater.check());
-  assert.equal(plan.mode, 'patch'); assert.equal(plan.version, nv);
-  await page.evaluate(() => FC.updater.run());
+  await page.click('#topbar .update-act');
+  await page.waitForFunction(() => __calls.some(c => Array.isArray(c) && c[0] === 'patch'), null, {timeout: 5000});
   const call = await page.evaluate(() => __calls.find((c) => Array.isArray(c) && c[0] === 'patch'));
   assert.ok(call, 'applyPatch çağrılmadı');
   assert.equal(call[1], patch.length);
@@ -158,6 +157,55 @@ test('eski kabuk (3.8 Mahzen.exe, fcHost yok) → "Yeni kurulum gerekli"', async
   const { page, errors } = await open({ host: false });
   await page.waitForSelector('.modal', { timeout: 5000 });
   assert.ok(await page.evaluate(() => MahzenFC.legacy));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('formlar görünür, arka plan sabit, tek dokunuşla geri', async () => {
+  for (const [width, height, lang] of [[320,568,'tr'],[393,800,'ar'],[1366,768,'en']]) {
+    const {page,errors} = await open({lang});
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => {document.querySelector('#app').style.minHeight='2500px';scrollTo(0,480)});
+    for (const [id, save] of [['editOv','fSave'],['accOv','aSave'],['titleOv','tSave'],['masterOv','mSave']]) {
+      await page.evaluate(id=>({editOv:openEdit,accOv:openAccEdit,titleOv:openTitleEdit,masterOv:openMaster})[id](),id);
+      await page.waitForTimeout(100);
+      const dims = await page.evaluate(({id,save})=>{
+        const el=document.getElementById(id).querySelector('.sheet-body'),btn=document.getElementById(save);
+        const box=btn.getBoundingClientRect();
+        return [el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth,box.bottom,document.elementFromPoint(box.x+8,box.y+8)===btn,scrollY];
+      },{id,save});
+      assert.deepEqual([dims[0],dims[1],dims[3],dims[4]],[0,0,true,480], width+' '+id+' '+dims);
+      assert.ok(dims[2] <= height);
+      await page.setViewportSize({width,height:290});
+      const button = page.locator('#'+save);
+      await page.waitForFunction(save => document.getElementById(save).getBoundingClientRect().bottom <= 290, save);
+      assert.ok((await button.boundingBox()).y >= 0);
+      await page.setViewportSize({width,height});
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => scrollY),480);
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('parola penceresinde geri yalnızca üstteki işlemi iptal eder', async () => {
+  const {page,errors} = await open({});
+  const result = await page.evaluate(async () => {
+    openAccEdit();
+    const pending = askPw('Test');
+    document.getElementById('pwIn').value = 'demo';
+    window.onBackPressed();
+    const cancelled = await Promise.race([pending, new Promise(r=>setTimeout(()=>r('timeout'),1000))]);
+    const stillOpen = document.querySelector('#accOv.on') !== null;
+    const prompt = askPw('Test');
+    document.getElementById('pwIn').value = 'demo';
+    document.getElementById('pwOk').click();
+    const accepted = await prompt;
+    window.onBackPressed();
+    return [cancelled,stillOpen,accepted,document.getElementById('pwIn').value,document.documentElement.classList.contains('sheet-open')];
+  });
+  assert.deepEqual(result,[null,true,'demo','',false]);
   assert.deepEqual(errors, []);
   await page.close();
 });

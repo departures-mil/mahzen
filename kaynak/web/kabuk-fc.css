@@ -63,3 +63,40 @@ html[data-scheme="klasik"] header.topbar{color:#fff;background:#0d121de6}
 html[data-scheme="klasik"] header.topbar h1{color:#fff}
 html[data-scheme="klasik"] header.topbar p{color:#fff;opacity:.8}
 html[data-scheme="klasik"] header.topbar .iconbtn{background:rgba(255,255,255,.14);color:#fff}
+
+/* Kısa ekranlarda form kayar, kayıt düğmeleri görünür kalır. */
+html.sheet-open{overflow:hidden;overscroll-behavior:none}
+.ov{z-index:42;top:var(--view-top,0px);bottom:auto;height:100vh;height:var(--view-height,100dvh)}
+.ov .sheet{max-height:97%;overscroll-behavior:contain;overflow-wrap:anywhere}
+.ov .sheet.form-sheet{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.sheet-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px 18px 8px;scroll-padding-block:10px}
+.form-sheet>.row{flex:none;margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet .row>input,.sheet .row>button,.sheet .pair>*{min-width:0}
+.sheet .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sheet .pair>div{display:flex;flex-direction:column;justify-content:space-between}
+.sheet .row button{min-height:40px}
+.sheet .sheet-body h2{margin-bottom:6px}
+.sheet-body label{margin:8px 0 4px}
+#fQrBox{margin:0;padding:6px}
+#fQrBox img{max-width:116px;max-height:116px;object-fit:contain}
+.lock .box{max-height:100%;overflow:auto;overscroll-behavior:contain}
+@media(max-height:700px),(max-width:500px){
+  .sheet-body{padding:10px 12px 6px}
+  .form-sheet>.row{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  .sheet .sheet-body h2{margin:0;font-size:17px}
+  .sheet-body label{margin:6px 0 2px}
+  .sheet-body input:is([type=text],[type=tel],[type=password]),.sheet-body textarea{padding:8px;font-size:16px;min-height:39px}
+  .sheet-body textarea{height:54px}
+  .sheet .row button{padding:7px 9px}
+  .sheet-body .row{margin-top:5px}
+  #fQrBox:has(.hint){display:none}
+  #editOv .sheet-body label{margin:4px 0 2px}
+  #editOv .sheet-body textarea{height:44px}
+  #editOv .sheet-body{line-height:1.25}
+  .lock .box{padding:16px}
+  .lock .brand,.lock .sub{margin-bottom:10px}
+}
+@media(max-height:420px){
+  .lock .brand,.lock .ver{display:none}
+  .lock .open,.lock input{padding-block:10px}
+}

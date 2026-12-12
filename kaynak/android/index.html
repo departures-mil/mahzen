@@ -3483,7 +3483,8 @@ $("#sOff").onclick=async()=>{if(!confirm(t("confirmDisconnect")))return;sync=nul
      guncelleme/son.json   surum, notlar, dosya, sha (sha-256 hex of the page), yerel (min native version), boyut
      guncelleme/exe.json   surum (native version), notlar, dosya (exe as base64 text), sha (of that text), boyut   */
 const GITHUB_RAW="https://raw.githubusercontent.com/departures-mil/mahzen/main/guncelleme/";
-async function ghJson(name){let r;try{r=await fetch(GITHUB_RAW+name+"?t="+Date.now(),{cache:"no-store"})}catch(_){throw new SyncError("NET")}
+const MOBILE_RAW="https://raw.githubusercontent.com/departures-mil/uygulama-guncellemeleri/mobile-mahzen/";
+async function ghJson(name,base=GITHUB_RAW){let r;try{r=await fetch(base+name+"?t="+Date.now(),{cache:"no-store"})}catch(_){throw new SyncError("NET")}
   if(r.status===404)return null;if(!r.ok)throw new SyncError(String(r.status));try{return await r.json()}catch(_){throw new SyncError("NET")}}
 const UPD_CFG={"apiKey":"AIzaSyBCfIi4FDt8Us19dMF5mz2y6CPxxzUPqH4","projectId":"mahzen-d91fd"};
 /* inside the APK or the exe; older installs lack the update bridge and are told to reinstall once */
@@ -3501,12 +3502,15 @@ async function updGet(cfg,path,body){const url=FS_URL+"projects/"+cfg.projectId+
   if(r.status===404)return null;const j=await r.json().catch(()=>({}));if(!r.ok)throw new SyncError((j.error&&j.error.status)||String(r.status));return j}
 /* returns the newer release or null */
 async function checkUpdate(){const cfg=await updCfg();
-  const m=await ghJson("latest.json");
+  // The legacy mirror can be newer while the central release is syncing.
+  const [central,local]=await Promise.all([MOBILE_RAW,GITHUB_RAW].map(base=>ghJson("latest.json",base).catch(()=>null)));
+  const m=central?.app==="mahzen" && central.assets?.["android-web"] &&
+    (!local || vcmp(central.version,local.version)>=0) ? central : local;
   const a=m?.assets?.["android-web"];
   if(m?.schema!==1||m.app!=="mahzen"||!/^\d+\.\d+\.\d+$/.test(m.version)||
      a?.file!=="Mahzen-"+m.version+"-android-web.html"||!/^[0-9a-f]{64}$/.test(a.sha256)||
      !Number.isSafeInteger(a.size)||a.size<=0)throw new SyncError("CHUNK");
-  const o={surum:m.version,dosya:a.file,sha:a.sha256,boyut:a.size,yerel:1,
+  const o={base:m===central?MOBILE_RAW:GITHUB_RAW,surum:m.version,dosya:a.file,sha:a.sha256,boyut:a.size,yerel:1,
     notlar:m.notes?.[lang]||m.notes?.tr||""};
   let nat=null;if(CAN_NATIVE){try{const x=await ghJson("exe.json");
     if(x&&+x.surum>await NATIVE.ver())nat=x}catch(_){}}
@@ -3534,7 +3538,7 @@ function updProgress(done,total,t0){
   $("#upEta").textContent=eta}
 /* parts are fetched one by one and read as a stream so the dialog can show the progress */
 async function updDownload(u,prog){prog=prog||{total:+u.boyut||0,done:0,t0:Date.now()};const total=prog.total,t0=prog.t0;let done=prog.done;updProgress(done,total,t0);
-  let r;try{r=await fetch(GITHUB_RAW+u.dosya+"?t="+Date.now(),{cache:"no-store"})}catch(_){throw new SyncError("NET")}
+  let r;try{r=await fetch((u.base||GITHUB_RAW)+u.dosya+"?t="+Date.now(),{cache:"no-store"})}catch(_){throw new SyncError("NET")}
   if(!r.ok)throw new SyncError(r.status===404?"CHUNK":String(r.status));
   let txt;if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder(),bufs=[];
     for(;;){const {done:f,value}=await rd.read();if(f)break;bufs.push(dec.decode(value,{stream:true}));done+=value.length;updProgress(done,total,t0)}

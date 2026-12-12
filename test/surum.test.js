@@ -13,10 +13,14 @@ test('sürüm tek kaynaktan: package.json = APP_VERSION = surum.js', () => {
   for (const l of ['tr', 'en', 'ar']) assert.ok(n[l] && n[l].length > 40, 'not: ' + l);
 });
 
-test('sürüm eski kanalın yayınladığından (3.8) büyük', () => {
+test('Android yayını kaynak sürümünü geçmez', () => {
   const v = JSON.parse(r('package.json')).version.split('.').map(Number);
   const eski = JSON.parse(r('guncelleme/son.json')).surum.split('.').map(Number);
-  assert.ok(v[0] > eski[0] || (v[0] === eski[0] && v[1] > eski[1]), 'yeni sürüm ' + v.join('.') + ' ≤ ' + eski.join('.'));
+  assert.ok(v.join('.').localeCompare(eski.join('.'),'en',{numeric:true}) >= 0);
+  const old = JSON.parse(r('guncelleme/son.json'));
+  const bytes = fs.readFileSync(path.join(K,'guncelleme',old.dosya));
+  assert.equal(bytes.length,old.boyut);
+  assert.equal(require('crypto').createHash('sha256').update(bytes).digest('hex'),old.sha);
 });
 
 test('ortak çekirdek kopyası ve commit', () => {

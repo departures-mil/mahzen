@@ -3,7 +3,7 @@
 #   Actions → release → "Run workflow" (main)   ya da   gh api -X POST repos/departures-mil/mahzen/actions/workflows/release.yml/dispatches -f ref=main
 # Entegrasyon dallarında (ortak-cekirdek-*) yalnız test + derleme çalışır.
 # Kanallar: win-app = web paketi (zip; kabuk FCD1 yamasıyla ya da tam zip ile günceller), win-setup = NSIS kurulum, win-exe = tek exe (eski kanal köprüsü için).
-# Android: Java kaynağı bu depoda değil (geliştiricinin bilgisayarında) → android kanalı yok.
+# Android WebView aynı sürümün android-web dosyasını SHA-256 ile doğrular.
 name: release
 on:
   push:
@@ -29,6 +29,12 @@ jobs:
         run: bash araclar/deps.sh
       - name: Web paketi
         run: node araclar/paket.js
+      - run: node araclar/android.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: cikti/android.html
+          retention-days: 5
       - name: npm test (arayüz duman testi + go test + Windows go vet + paket + sürüm)
         run: npm test
 
@@ -124,9 +130,32 @@ jobs:
       file_prefix: Mahzen
       release_title: Mahzen v${{ needs.build-win.outputs.version }}
       files: |
+        android-web=android.html=Mahzen-{version}-android-web.html
         win-app=Mahzen-web.zip
         win-setup=Mahzen-Setup-*.exe
         win-exe=Mahzen.exe
       notes_json: release-notes.json
       min_version: 3.9.1
       core_ref: main
+
+  mirror:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Android ve eski sürümler için aynı yayını doğrula ve yansıt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version")
+          test "$(gh release view --json tagName --jq .tagName)" = "v$v"
+          gh release download "v$v" -p latest.json -p '*-android-web.html' -D cikti
+          node araclar/android.js cikti/latest.json
+          cmp "cikti/Mahzen-$v-android-web.html" "guncelleme/Mahzen-$v-android-web.html"
+          git add guncelleme
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Android v$v"
+          git push origin HEAD:main

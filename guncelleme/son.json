@@ -1,8 +1,8 @@
 {
- "surum": "3.9.3",
- "notlar": "Android ve Windows artık aynı sürümden güncellenir. Kişi, hesap ve başlık formları dar ekranlara uyum sağlar. Kaydet ve İptal görünür kalır. Geri tuşu parola penceresini güvenle kapatır. Güncelle düğmesi tek tıkla denetler ve indirmeyi başlatır.",
- "dosya": "Mahzen-3.9.3-android-web.html",
+ "surum": "3.9.4",
+ "notlar": "İmzalı APK ve uygulama içi güncelleme birlikte yayımlanır. Android ve Windows artık aynı sürümden güncellenir. Kişi, hesap ve başlık formları dar ekranlara uyum sağlar. Kaydet ve İptal görünür kalır. Geri tuşu parola penceresini güvenle kapatır. Güncelle düğmesi tek tıkla denetler ve indirmeyi başlatır.",
+ "dosya": "Mahzen-3.9.4-android-web.html",
  "yerel": 1,
- "sha": "729ed757e5c42bb06890f20d5ae7766d880cb96a97ef63b7817e4da6543a17f9",
- "boyut": 715024
+ "sha": "a7aec75f2a182485d13a068211aa02990f5f60a2bd04f75eb2b29d46c73bd73c",
+ "boyut": 715494
 }

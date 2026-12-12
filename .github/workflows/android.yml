@@ -1,0 +1,56 @@
+name: Mahzen APK
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      channel:
+        value: ${{ jobs.apk.outputs.channel }}
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.sign.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Android WebView
+        run: |
+          node araclar/android.js
+          mkdir -p kaynak/android/assets
+          cp cikti/android.html kaynak/android/assets/index.html
+          v=$(node -p "require('./package.json').version")
+          code=$(node -p "require('./package.json').version.split('.').reduce((n,x)=>n*1000+Number(x),0)")
+          sed -i -E "s/versionCode=\"[0-9]+\"/versionCode=\"$code\"/; s/versionName=\"[0-9.]+\"/versionName=\"$v\"/" kaynak/android/AndroidManifest.xml
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      - name: APK imzasını doğrula
+        id: sign
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KSPASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEYPASS: ${{ secrets.ANDROID_KEY_PASS }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          export BT="$ANDROID_HOME/build-tools/35.0.0" AJ="$ANDROID_HOME/platforms/android-35/android.jar"
+          if [[ -z "$STORE" && -z "$KSPASS" ]]; then
+            echo "::warning::Android imza anahtarı tanımlı değil. Yalnız android-web yayımlanacak."
+            exit 0
+          fi
+          umask 077
+          export KS="$RUNNER_TEMP/mahzen.jks"
+          trap 'rm -f "$KS"' EXIT
+          printf %s "${STORE:?}" | base64 -d > "$KS"
+          bash kaynak/android/build.sh
+          "$BT/apksigner" verify kaynak/android/build/Mahzen.apk
+          unzip -p kaynak/android/build/Mahzen.apk assets/index.html | cmp - cikti/android.html
+          echo 'channel=android=Mahzen.apk' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.channel != ''
+        with:
+          name: release-apk
+          path: kaynak/android/build/Mahzen.apk
+          if-no-files-found: error
+          retention-days: 5

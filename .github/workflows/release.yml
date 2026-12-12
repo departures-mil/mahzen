@@ -118,8 +118,14 @@ jobs:
           path: release/
           retention-days: 5
 
+  apk:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
   release:
-    needs: [test, build-win]
+    needs: [test, build-win, apk]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
@@ -134,6 +140,7 @@ jobs:
         win-app=Mahzen-web.zip
         win-setup=Mahzen-Setup-*.exe
         win-exe=Mahzen.exe
+        ${{ needs.apk.outputs.channel }}
       notes_json: release-notes.json
       min_version: 3.9.1
       core_ref: main

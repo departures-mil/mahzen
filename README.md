@@ -9,8 +9,8 @@ Kayıtlar Firebase (kendi projeniz) ve aynı Wi‑Fi üzerinden şifreli eşitle
 - `kaynak/kabuk/` — masaüstü kabuğu (Go): tam ekran açılış, `window.fcHost` (pencere düğmeleri, indirme, güncelleme), web paketi, FCD1 yamaları,
   Wi‑Fi eşitleme sunucusu. Derleme: `kaynak/kabuk/DERLE.txt`.
 - `kaynak/kurulum/mahzen.nsi` — NSIS kurulum (kullanıcı başına, tek tık, tr/en/ar). Veri klasörü (`veri\` exe'nin yanında) değişmez.
-- `kaynak/android/` — APK derleme betiği; Android Java kaynağı ve imza anahtarı geliştiricinin bilgisayarındadır (`Mahzen-v2.5\android`), bu depoda değildir.
-- `guncelleme/` — ESKİ kanal (≤ 3.8 kurulumları): `son.json` (sayfa, Android hâlâ okur) ve `exe.json` (masaüstü kabuğu köprüsü).
+- `kaynak/android/` içinde Android kabuğu ve telefon arayüzü bulunur. GitHub Actions, uygulamanın imza anahtarı tanımlıysa APK üretir.
+- `android-web` ve Windows dosyaları aynı sürümden yayımlanır. İş akışı `guncelleme/latest.json` ile eski telefonlar için `son.json` dosyasını birlikte üretir.
 
 ## Yeni sürüm (3.9.0'dan beri GitHub Releases)
 1. `release-notes.json` (tr/en/ar) → `node araclar/surum.js X.Y.Z`

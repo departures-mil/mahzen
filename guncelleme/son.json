@@ -1,8 +1,8 @@
 {
- "surum": "3.9.4",
- "notlar": "İmzalı APK ve uygulama içi güncelleme birlikte yayımlanır. Android ve Windows artık aynı sürümden güncellenir. Kişi, hesap ve başlık formları dar ekranlara uyum sağlar. Kaydet ve İptal görünür kalır. Geri tuşu parola penceresini güvenle kapatır. Güncelle düğmesi tek tıkla denetler ve indirmeyi başlatır.",
- "dosya": "Mahzen-3.9.4-android-web.html",
+ "surum": "3.9.5",
+ "notlar": "Windows uygulamasında Ctrl+F ile ekrandaki kelimeleri arayabilirsiniz.",
+ "dosya": "Mahzen-3.9.5-android-web.html",
  "yerel": 1,
- "sha": "a7aec75f2a182485d13a068211aa02990f5f60a2bd04f75eb2b29d46c73bd73c",
+ "sha": "c69616a41785ea21b668f3e60a92a8ec4d7de15cc2e38e2814244d2b84d0302d",
  "boyut": 715494
 }

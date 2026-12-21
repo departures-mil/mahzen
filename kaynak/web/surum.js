@@ -1,9 +1,9 @@
 /* OTOMATİK: node araclar/surum.js — elle düzenlemeyin */
 window.APP_RELEASE = {
- "version": "3.9.7",
+ "version": "3.9.8",
  "notes": {
-  "tr": "Yedek dosyasını içe aktarmadan önce doğrulayın. Kişisel sunucu rehberi ve eşlenmiş cihazlar arasında canlı eşitleme eklendi.",
-  "en": "Check a backup before importing it. Includes a personal server guide and live sync for paired devices.",
-  "ar": "تحقق من النسخة الاحتياطية قبل استيرادها. يتضمن دليل الخادم الشخصي والمزامنة بين الأجهزة المقترنة."
+  "tr": "Yeni sürüm bulunduğunda aynı oturumda yalnızca bir güncelleme penceresi gösterilir. Ertelenen güncelleme sonraki açılışta yeniden sunulur.",
+  "en": "The application shows one prompt per update in each session. If you defer, it offers the update again on the next launch.",
+  "ar": "يعرض التطبيق نافذة واحدة لكل تحديث خلال الجلسة. إذا اخترت تأجيل التحديث فسيظهر التنبيه مرة أخرى عند فتح التطبيق في المرة القادمة."
  }
 };

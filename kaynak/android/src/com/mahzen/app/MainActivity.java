@@ -18,6 +18,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.GeolocationPermissions;
@@ -268,6 +269,27 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("Mahzen", s == null ? "" : s));
+            });
+        }
+
+        @JavascriptInterface public void copyPassword(String password) {
+            if (password == null || password.isEmpty()) return;
+            ui.post(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                String label = "Mahzen " + java.util.UUID.randomUUID();
+                ClipData clip = ClipData.newPlainText(label, password);
+                if (Build.VERSION.SDK_INT >= 24) {
+                    PersistableBundle extras = new PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                    clip.getDescription().setExtras(extras);
+                }
+                cm.setPrimaryClip(clip);
+                ui.postDelayed(() -> {
+                    android.content.ClipDescription current = cm.getPrimaryClipDescription();
+                    if (current == null || current.getLabel() == null || !label.contentEquals(current.getLabel())) return;
+                    if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+                    else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+                }, 30000L);
             });
         }
 

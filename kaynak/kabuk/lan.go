@@ -180,7 +180,10 @@ func lanHandle(rw http.ResponseWriter, r *http.Request) {
 	lanBad = 0
 	lanMu.Unlock()
 	switch {
-	case r.URL.Path == "/lan/ping":
+	case r.URL.Path == "/lan/events" && r.Method == http.MethodGet:
+        body, _ := json.Marshal(map[string]string{"op": "waitRevision", "app": lanApp, "since": r.URL.Query().Get("since")})
+        lanSend(rw, 200, askPage(string(body)))
+    case r.URL.Path == "/lan/ping":
 		host, _ := os.Hostname()
 		b, _ := json.Marshal(map[string]interface{}{"ok": true, "app": lanApp, "name": host, "v": 1})
 		lanSend(rw, 200, string(b))

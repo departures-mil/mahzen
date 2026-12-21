@@ -1,9 +1,9 @@
 /* OTOMATİK: node araclar/surum.js — elle düzenlemeyin */
 window.APP_RELEASE = {
- "version": "3.9.5",
+ "version": "3.9.7",
  "notes": {
-  "tr": "Windows uygulamasında Ctrl+F ile ekrandaki kelimeleri arayabilirsiniz.",
-  "en": "Use Ctrl+F to find words on the current screen in the Windows app.",
-  "ar": "يمكنك البحث عن الكلمات في الشاشة الحالية لتطبيق ويندوز باستخدام Ctrl+F."
+  "tr": "Yedek dosyasını içe aktarmadan önce doğrulayın. Kişisel sunucu rehberi ve eşlenmiş cihazlar arasında canlı eşitleme eklendi.",
+  "en": "Check a backup before importing it. Includes a personal server guide and live sync for paired devices.",
+  "ar": "تحقق من النسخة الاحتياطية قبل استيرادها. يتضمن دليل الخادم الشخصي والمزامنة بين الأجهزة المقترنة."
  }
 };

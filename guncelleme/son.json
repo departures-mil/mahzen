@@ -1,8 +1,8 @@
 {
- "surum": "3.9.5",
- "notlar": "Windows uygulamasında Ctrl+F ile ekrandaki kelimeleri arayabilirsiniz.",
- "dosya": "Mahzen-3.9.5-android-web.html",
+ "surum": "3.9.7",
+ "notlar": "Yedek dosyasını içe aktarmadan önce doğrulayın. Kişisel sunucu rehberi ve eşlenmiş cihazlar arasında canlı eşitleme eklendi.",
+ "dosya": "Mahzen-3.9.7-android-web.html",
  "yerel": 1,
- "sha": "c69616a41785ea21b668f3e60a92a8ec4d7de15cc2e38e2814244d2b84d0302d",
- "boyut": 715494
+ "sha": "df3dca1d548a24124d53e03aa051c3c213f9e4c6eed2e2906ca1d04c51c06457",
+ "boyut": 722125
 }

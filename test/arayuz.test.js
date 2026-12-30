@@ -157,6 +157,14 @@ test('güncelleme: latest.json → FCD1 yaması → kabuğa applyPatch (yüzde/M
   assert.ok(call, 'applyPatch çağrılmadı');
   assert.equal(call[1], patch.length);
   assert.equal(call[2].targetSha256, sha(newZ));
+  await page.route('**/surum.js', r => r.fulfill({
+    contentType:'application/javascript',
+    body:'window.APP_RELEASE=' + JSON.stringify({version:nv,notes:{}}) + ';'
+  }));
+  await page.reload();
+  await page.waitForFunction(()=>FC.updater.state().status === 'none');
+  assert.equal(await prompt.count(), 0);
+  assert.equal(await page.getByRole('button', {name: new RegExp('Güncelleme var.*' + nv)}).count(), 0);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -245,6 +253,11 @@ test('Firebase emülatöründe ayrı cihazlara tek harflik kasa değişikliği',
         Object.assign(rec,{name,updated:Date.now()});
         await putIn('people',rec);
       },name);
+      if (writer === second) {
+        await writer.reload();
+        await writer.locator('#lockPw').fill('synthetic-test-only');
+        await writer.waitForFunction(() => !!sync && !!KEY);
+      }
       await writer.waitForFunction(() => pushed.people_synthetic === people.find(p=>p.id==='synthetic').updated);
       await reader.evaluate(()=>runSync());
       assert.equal(await reader.evaluate(()=>people.find(p=>p.id==='synthetic')?.name), name);

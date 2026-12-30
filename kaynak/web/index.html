@@ -3680,10 +3680,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return { ok: true, version: version(), app: A.app };
   }
+  let pendingReceipt = null, acknowledgedVersion = null, acknowledgedAt = 0;
   function deliveredLocally() {
     const m = meta();
     if (!m.auto || m.live === false) return false;
-    if (isDesk()) return false;
+    if (isDesk()) return acknowledgedVersion === liveVersion && Date.now() - acknowledgedAt < 15000;
     return !!m.pairs[0] && sentEdit === localEdits && Date.now() - m.pairs[0].last < 15000;
   }
   let currentPair = '', cursor = '', sentEdit = -1;
@@ -3722,12 +3723,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (mine && p.account !== mine) return { ok: false, error: 'account', account: mine };
     if (A.seal && !p.sealed) return { ok: false, error: 'account' };
     if (A.ready && A.ready()) return { ok: false, error: A.ready() };
+    if (p.op === 'receipt') {
+      const token = await unseal(p.receipt);
+      if (!pendingReceipt || token !== pendingReceipt.token || liveVersion !== pendingReceipt.version)
+        return { ok: false };
+      acknowledgedVersion = liveVersion;
+      acknowledgedAt = Date.now();
+      pendingReceipt = null;
+      return { ok: true };
+    }
     if (p.op === 'getBlob') { const d = await A.getBlob(p.id); return { ok: !!d, data: d ? await seal(d) : '' }; }
     if (p.op === 'putBlob') { if (!A.hasBlob(p.id)) await A.putBlob(p.id, await unseal(p.data)); return { ok: true }; }
     if (p.sealed) p.state = JSON.parse(await unseal(p.state));
     await waitIdle();
     running = true;
     try {
+      const exportedVersion = liveVersion;
       const local = await A.exportState();
       const merged = merge(local, p.state);
       merged.dels = pruneDels(merged.dels);
@@ -3740,6 +3751,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const dev = (p.dev && p.dev.name) || '';
       const m = meta(); m.lastIn = { at: Date.now(), dev }; saveMeta(m);
       toast('📶 ' + (dev ? dev + ' ' : '') + tt('from') + ' ✓');
+      if (A.seal && exportedVersion === liveVersion) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        local.receipt = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        pendingReceipt = { token: local.receipt, version: exportedVersion };
+      }
       return { ok: true, v: 1, account: mine, dev: A.device(), sealed: !!A.seal, state: A.seal ? await seal(JSON.stringify(local)) : local, photos, blobs };
     } finally { running = false; }
   }
@@ -3829,6 +3845,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         const req = mineHas ? { op: 'putBlob', id, data: await seal(await A.getBlob(id)) } : { op: 'getBlob', id };
         const rr = await call('lanHttp', 'POST', base(host, t.port) + '/lan/sync', JSON.stringify(Object.assign({ v: 1, app: A.app, account: A.account ? A.account() : '', sealed: !!A.seal }, req)), 180000, t.key);
         if (!mineHas) { try { const jj = JSON.parse(rr.body); if (jj.ok && jj.data) await A.putBlob(id, await unseal(jj.data)); } catch (e) { /* sonraki eşitlemede yeniden denenir */ } }
+      }
+      if (j.sealed && typeof j.state.receipt === 'string') {
+        const receipt = {op:'receipt', app:A.app, account:A.account(), sealed:true, receipt:await seal(j.state.receipt)};
+        await call('lanHttp', 'POST', base(host, t.port) + '/lan/sync', JSON.stringify(receipt), 3000, t.key);
       }
       rep.files = todo.length + btodo.length;
       if (btodo.length && A.photosChanged) A.photosChanged();

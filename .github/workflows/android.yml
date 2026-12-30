@@ -78,8 +78,14 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n mahzen_test -k "$image"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd mahzen_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >/tmp/mahzen-boot.log 2>&1 &
-          adb wait-for-device
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          for i in {1..150}; do
+            kill -0 "$emulator_pid" || { cat /tmp/mahzen-boot.log; exit 1; }
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb shell getprop sys.boot_completed | grep -q 1 || { cat /tmp/mahzen-boot.log; exit 1; }
           adb shell svc wifi disable
           adb shell svc data disable
           adb install previous/*.apk

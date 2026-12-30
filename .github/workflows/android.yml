@@ -73,7 +73,8 @@ jobs:
           gh release download --pattern '*-android.apk' --dir previous
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-35;google_apis;x86_64'
-          "$sdk/sdkmanager" emulator "$image" >/dev/null
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$sdk/sdkmanager" platform-tools emulator "$image" >/dev/null
           echo no | "$sdk/avdmanager" create avd -n mahzen_test -k "$image"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd mahzen_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >/tmp/mahzen-boot.log 2>&1 &

@@ -27,6 +27,7 @@ test.after(async () => { if (browser) await browser.close(); if (srv) srv.close(
 // Go kabuğunun (host.go hostJS) sayfaya verdiği fcHost'un taklidi; indirmeler test sözlüğünden gelir.
 function fakeHost(o) {
   window.__calls = [];
+  if (o.emulator) localStorage.setItem("mahzenEmu", "http://127.0.0.1");
   const files = o.files || {};
   window.fcHost = {
     kind: 'webview2', platform: 'win32', version: o.version, shell: 'go-webview2',
@@ -215,4 +216,38 @@ test('parola penceresinde geri yalnızca üstteki işlemi iptal eder', async () 
   assert.deepEqual(result,[null,true,'demo','',false]);
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('Firebase emülatöründe ayrı cihazlara tek harflik kasa değişikliği', {skip: process.env.MAHZEN_FIREBASE_TEST !== '1'}, async () => {
+  const {page: first} = await open({emulator: true});
+  const {page: second} = await open({emulator: true});
+  try {
+    const email = 'synthetic-' + Date.now() + '@example.test';
+    for (const [i, page] of [first, second].entries()) {
+      await page.evaluate(async ({i,email}) => {
+        if (!FS_URL.startsWith('http://127.0.0.1:8085/')) throw Error('emulator required');
+        const password = 'synthetic-test-only';
+        const auth = await authCall(i ? 'signInWithPassword' : 'signUp', email, password, 'demo');
+        if (!i) await setMaster(password);
+        sync = {...auth, email, projectId: 'demo-mahzen', apiKey: 'demo'};
+        if (!i) await putRemoteMaster();
+        else {
+          const m = await getRemoteMaster();
+          await adoptMaster(m, await checkMaster(m,password));
+        }
+        await saveSync();
+      }, {i,email});
+    }
+    for (const [writer, reader, name] of [[first,second,'Ada'],[second,first,'Adu']]) {
+      await writer.evaluate(async name => {
+        const rec = people.find(p => p.id === 'synthetic') || {id:'synthetic', created:Date.now()};
+        if (!people.includes(rec)) people.push(rec);
+        Object.assign(rec,{name,updated:Date.now()});
+        await putIn('people',rec);
+      },name);
+      await writer.waitForFunction(() => pushed.people_synthetic === people.find(p=>p.id==='synthetic').updated);
+      await reader.evaluate(()=>runSync());
+      assert.equal(await reader.evaluate(()=>people.find(p=>p.id==='synthetic')?.name), name);
+    }
+  } finally { await first.close(); await second.close(); }
 });

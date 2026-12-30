@@ -2,7 +2,7 @@
  "surum": 4,
  "notlar": "Mahzen 3.9: yeni görünüm, tam ekran açılış, Ayarlar sayfası ve GitHub'dan tek tıkla güncelleme. Kayıtlarınız olduğu gibi kalır. / New look, settings page and one-click updates; your records are kept. / مظهر جديد وصفحة إعدادات وتحديث بضغطة واحدة؛ سجلاتك محفوظة.",
  "dosya": "Mahzen-exe-4.b64",
- "mahzen": "3.9.0",
- "sha": "61805fd18ca10b7e7379a6260a33e5fdef9614042ff70292009998a20f72cc58",
- "boyut": 11085144
+ "mahzen": "3.9.9",
+ "sha": "1128c4df8518fd436477b77c10a8ff1202472ca2dfb9edb25396e3428b1b401e",
+ "boyut": 11109720
 }

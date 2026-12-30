@@ -1,5 +1,5 @@
 {
-  "tr": "Yeni sürüm bulunduğunda aynı oturumda yalnızca bir güncelleme penceresi gösterilir. Ertelenen güncelleme sonraki açılışta yeniden sunulur.",
-  "en": "The application shows one prompt per update in each session. If you defer, it offers the update again on the next launch.",
-  "ar": "يعرض التطبيق نافذة واحدة لكل تحديث خلال الجلسة. إذا اخترت تأجيل التحديث فسيظهر التنبيه مرة أخرى عند فتح التطبيق في المرة القادمة."
+  "tr": "Wi-Fi eşitlemesinde değişmeyen kayıtların yeniden gönderilmesi azaltıldı. Birleştirmeden önce kasanın şifreli yanıtı denetlenir.",
+  "en": "Wi-Fi sync avoids repeat transfers of unchanged records and checks the vault’s encrypted reply before merging.",
+  "ar": "تقلل مزامنة الشبكة المحلية من تكرار نقل السجلات التي لم تتغير وتتحقق من رد الخزنة المشفر قبل الدمج."
 }

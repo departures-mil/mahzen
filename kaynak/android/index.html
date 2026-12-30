@@ -3352,7 +3352,14 @@ const FS_URL=EMU?EMU+":8085/v1/":"https://firestore.googleapis.com/v1/";
 function recU(store,r){if(r.updated)return r.updated;
   if(store==="titles"&&(r.id==="shamcash"||String(r.id).startsWith("t-")))return r.logo?2:1;
   return r.created||1}
-function scheduleSync(){window.LanCore?.changed?.();if(!sync||!KEY)return;clearTimeout(syncTimer);syncTimer=setTimeout(runSync,2500)}
+function scheduleSync(){window.LanCore?.changed?.();scheduleCloudSync()}
+function scheduleCloudSync(){
+  if(!sync || !KEY || syncTimer)return;
+  syncTimer=setTimeout(()=>{
+    syncTimer=null;
+    if(!window.LanCore?.deliveredLocally?.())runSync();
+  },2500)
+}
 async function encBytes(bytes){const iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},KEY,bytes));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64(out)}
 async function decBytes(s){const a=unb64(s);return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:a.subarray(0,12)},KEY,a.subarray(12)))}
@@ -3444,10 +3451,10 @@ async function runSync(){if(!sync||!KEY)return;if(syncBusy){syncAgain=true;retur
     else if(rm.salt!==master.salt){const pw=await askPw(t("masterChanged"));if(pw===null)throw new SyncError("MASTER");
       const k=await checkMaster(rm,pw);if(!k){toast(t("wrongPw"));throw new SyncError("MASTER")}await adoptMaster(rm,k);pushed={};sync.lastSt=null;sync.lastName=null}
     const ch=await pullAll();const n=await pushAll();sync.lastAt=Date.now();sync.err=null;await saveSync();
-    if(ch){renderAll();if(view==="title"&&curTitle){curTitle=titles.find(x=>x.id===curTitle.id)||null;if(!curTitle)go("home");else setHeader()}}
+    if(ch){window.LanCore?.changed?.();renderAll();if(view==="title"&&curTitle){curTitle=titles.find(x=>x.id===curTitle.id)||null;if(!curTitle)go("home");else setHeader()}}
     renderSync()}
   catch(e){sync.err=e.code||String(e);renderSync();if(e.code!=="NET")console.warn(e)}
-  finally{syncBusy=false;renderHdr();if(syncAgain){syncAgain=false;scheduleSync()}}}
+  finally{syncBusy=false;renderHdr();if(syncAgain){syncAgain=false;scheduleCloudSync()}}}
 
 /* sync dialog */
 function syncErrText(c){return t("e_"+c)!=="e_"+c?t("e_"+c):c}
@@ -3852,6 +3859,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     return { ok: true, version: version(), app: A.app };
   }
+  function deliveredLocally() {
+    const m = meta();
+    if (!m.auto || m.live === false) return false;
+    if (isDesk()) return false;
+    return !!m.pairs[0] && sentEdit === localEdits && Date.now() - m.pairs[0].last < 15000;
+  }
   let currentPair = '', cursor = '', sentEdit = -1;
   async function liveLoop() {
     let delay = 300;
@@ -3885,7 +3898,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (p.app !== A.app) return { ok: false, error: 'app' };
     if (p.op === 'waitRevision') return waitChange(p.since);
     const mine = A.account ? A.account() : '';
-    if (p.account && mine && p.account !== mine) return { ok: false, error: 'account', account: mine };
+    if (mine && p.account !== mine) return { ok: false, error: 'account', account: mine };
     if (A.seal && !p.sealed) return { ok: false, error: 'account' };
     if (A.ready && A.ready()) return { ok: false, error: A.ready() };
     if (p.op === 'getBlob') { const d = await A.getBlob(p.id); return { ok: !!d, data: d ? await seal(d) : '' }; }
@@ -3966,12 +3979,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       try { j = JSON.parse(r.body); } catch (e) { /* */ }
       if (!j) throw new Error(tt('e_net') + (r.body ? ': ' + String(r.body).slice(0, 80) : ''));
       if (!j.ok) throw new Error(j.error === 'account' ? 'e_acc' : j.error === 'app' ? 'e_app' : String(j.error || 'error'));
+      if (A.seal && (j.sealed !== true || j.account !== A.account())) throw new Error('e_acc');
       if (j.sealed) j.state = JSON.parse(await unseal(j.state));
       step(tt('merging'));
       const merged = merge(local, j.state);
       merged.dels = pruneDels(merged.dels);
       const now = await A.exportState(); // gönderim sırasında değişen olduysa onu da katar
-      const final = canon(now.docs) === canon(local.docs) ? merged : merge(now, j.state);
+      const final = canon(now) === canon(local) ? merged : merge(now, j.state);
       const rep = summary(now, final);
       await A.applyState(final, rep);
       // fotoğraflar / dosyalar: yalnızca eksik taraf alır
@@ -4281,7 +4295,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     };
   }
 
-  window.LanCore = { changed, init, open, close, autoTry, merge, canon, parseTarget, available: () => !!(A && has('lanHttp')), busy: () => running };
+  window.LanCore = { deliveredLocally, changed, init, open, close, autoTry, merge, canon, parseTarget, available: () => !!(A && has('lanHttp')), busy: () => running };
 })();
 </script>
 <script>/* Mahzen — Wi‑Fi ile internetsiz eşitleme (lan.js çekirdeğine bağlantı).
@@ -4323,8 +4337,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return { docs, dels };
   }
 
-  async function applyState(merged) {
+  async function applyState(merged, report) {
     const arrs = STORE_ARR();
+    const hasNewTombstone = Object.keys(merged.dels).some(id => !tombCache.some(t => t.id === id));
     applyingRemote = true;
     try {
       for (const [key, rec0] of Object.entries(merged.docs)) {
@@ -4363,7 +4378,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
     } finally { applyingRemote = false; }
     try { renderAll(); setHeader(); } catch (_) { /* ekran henüz hazır değil */ }
-    scheduleSync();
+    if (report.added || report.updated || report.removed || hasNewTombstone) scheduleCloudSync();
   }
 
   const fileRec = id => files.find(f => f.id === id);

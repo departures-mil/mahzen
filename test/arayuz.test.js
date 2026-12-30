@@ -142,8 +142,15 @@ test('güncelleme: latest.json → FCD1 yaması → kabuğa applyPatch (yüzde/M
     [R + 'latest/download/latest.json']: Buffer.from(JSON.stringify(man)).toString('base64'),
     [R + 'download/v' + nv + '/' + encodeURIComponent(man.assets['win-app'].patches[VER].file)]: patch.toString('base64')
   };
-  const { page, errors } = await open({ files });
-  await page.click('#topbar .update-act');
+  const { page, errors } = await open({ files, lang: 'tr' });
+  const prompt = page.locator('dialog[open]').filter({hasText: nv});
+  await prompt.waitFor({timeout: 20000});
+  await prompt.getByText('Daha sonra', {exact:true}).click();
+  assert.equal(await prompt.count(), 0);
+  assert.ok(await page.getByRole('button', {name: new RegExp('Güncelleme var.*' + nv)}).isVisible());
+  await page.reload();
+  await prompt.waitFor({timeout: 20000});
+  await prompt.getByText('Şimdi güncelle', {exact:true}).click();
   await page.waitForFunction(() => __calls.some(c => Array.isArray(c) && c[0] === 'patch'), null, {timeout: 5000});
   const call = await page.evaluate(() => __calls.find((c) => Array.isArray(c) && c[0] === 'patch'));
   assert.ok(call, 'applyPatch çağrılmadı');

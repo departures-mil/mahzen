@@ -39,9 +39,33 @@ const assert = require('node:assert/strict');
       window.testReplies={};window.mahzenLanReply=(id,v)=>window.testReplies[id]=v;
       window.mahzenLanHttp=()=>{};window.mahzenLanInfo=()=>'{"on":false}';
     });
+    if (process.env.MAHZEN_ANDROID_PROBE === '1') {
+      await phone.exposeFunction('androidLanRequest', async request => {
+        const {spawn} = require('node:child_process');
+        const url = new URL(request.url);
+        if (url.origin !== base || !url.pathname.startsWith('/lan/')) throw Error('unexpected test destination');
+        url.hostname = '10.0.2.2';
+        return new Promise((resolve,reject)=>{
+          const proc=spawn('adb',['shell','-T','CLASSPATH=/data/local/tmp/mahzen-probe.jar:/data/local/tmp/mahzen-candidate.apk',
+            'app_process','/','com.mahzen.test.LanProbe'],{stdio:['pipe','pipe','inherit']});
+          const chunks=[];
+          proc.stdout.on('data',c=>chunks.push(c));
+          proc.once('error',reject);
+          proc.once('close',code=>{
+            if(code) return reject(Error('Android transport exited '+code));
+            try {resolve(JSON.parse(Buffer.concat(chunks).toString()));} catch(e){reject(e);}
+          });
+          proc.stdin.end(JSON.stringify({...request,url:url.href})+'\n');
+        });
+      });
+    }
     await phone.addInitScript(()=>{
       window.Android={lanHttp:async(id,method,url,body,ms,key)=>{
-        try {const r=await fetch(url,{method,headers:{'X-Lan-Key':key},body:body||undefined,signal:AbortSignal.timeout(ms)});
+        try {
+          if(window.androidLanRequest) {
+            window.__lanCb(id,await window.androidLanRequest({method,url,body,ms,key}));return;
+          }
+          const r=await fetch(url,{method,headers:{'X-Lan-Key':key},body:body||undefined,signal:AbortSignal.timeout(ms)});
           window.__lanCb(id,{status:r.status,body:await r.text()});
         }catch{window.__lanCb(id,{status:0,body:''});}
       }};

@@ -65,6 +65,10 @@ jobs:
         with:
           name: release-apk
           path: candidate
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Önceki kararlı APK ve boş Android cihazı
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,6 +79,8 @@ jobs:
           image='system-images;android-35;google_apis;x86_64'
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           "$sdk/sdkmanager" platform-tools emulator "$image" >/dev/null
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/mahzen-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n mahzen_test -k "$image"
           sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd mahzen_test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >/tmp/mahzen-boot.log 2>&1 &
@@ -97,3 +103,15 @@ jobs:
           adb shell pidof com.mahzen.app
           version=$(node -p "require('./package.json').version")
           adb shell dumpsys package com.mahzen.app | grep -F "versionName=$version"
+          adb shell svc wifi enable
+          mkdir -p probe/classes
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 11 -target 11 -cp "$jar" -d probe/classes test/LanProbe.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 24 --lib "$jar" --output probe/mahzen-probe.jar probe/classes/com/mahzen/test/LanProbe.class
+          adb push probe/mahzen-probe.jar /data/local/tmp/mahzen-probe.jar
+          adb push candidate/Mahzen.apk /data/local/tmp/mahzen-candidate.apk
+          npm ci
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          node araclar/android.js
+          export MAHZEN_ANDROID_PROBE=1
+          npx --yes --package firebase-tools@15.38.1 firebase emulators:exec --project demo-mahzen --config test/firebase-synthetic.json --only auth,firestore 'node test/synthetic-lan.cjs'

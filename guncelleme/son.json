@@ -1,8 +1,8 @@
 {
- "surum": "3.9.8",
- "notlar": "Yeni sürüm bulunduğunda aynı oturumda yalnızca bir güncelleme penceresi gösterilir. Ertelenen güncelleme sonraki açılışta yeniden sunulur.",
- "dosya": "Mahzen-3.9.8-android-web.html",
+ "surum": "3.9.9",
+ "notlar": "Wi-Fi eşitlemesinde değişmeyen kayıtların yeniden gönderilmesi azaltıldı. Birleştirmeden önce kasanın şifreli yanıtı denetlenir.",
+ "dosya": "Mahzen-3.9.9-android-web.html",
  "yerel": 1,
- "sha": "a156661911348cf216137a63e8cc0a7e584ce433f85f6235aae0e3890ba2b85d",
- "boyut": 722125
+ "sha": "dbaf7b617b12c0dd72f19a6761d35c01a9ce62939d850c737463abd74106089e",
+ "boyut": 723927
 }
